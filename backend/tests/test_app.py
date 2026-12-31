@@ -86,3 +86,20 @@ def test_engineer_assigns_ticket(monkeypatch):
     assert client.patch(url, json=change, headers=employee).status_code == 403
     result = client.patch(url, json=change, headers=staff).json()
     assert (result["assignee_name"], result["priority"]) == ("Asha", "High")
+
+
+def test_only_admin_changes_roles():
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    admin, employee = login(), login()
+    assert client.get("/users", headers=employee).status_code == 403
+    with SessionLocal() as db:
+        first, second = db.scalars(select(User).order_by(User.id.desc()).limit(2)).all()
+        second.role = "admin"
+        target = first.id
+        db.commit()
+    reply = client.patch(f"/users/{target}/role", json={"role": "engineer"}, headers=admin)
+    assert reply.json()["role"] == "engineer"

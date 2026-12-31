@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import Users from "./Users";
 import "./App.css";
 
 const api = axios.create({ baseURL: "http://localhost:8000" });
@@ -173,7 +174,8 @@ export default function App() {
           ))}
         </div>
         {alert}
-        <div className="columns">
+        {user.role === "admin" && <Users api={api} auth={auth} onError={(e) => setError(message(e))} />}
+        {user.role !== "admin" && <div className="columns">
           <form className="card" onSubmit={(e) => submit(e, addTicket)}>
             <h2>Report a problem</h2>
             <label>Title<input name="title" placeholder="VPN is not connecting" minLength="3" required /></label>
@@ -243,7 +245,7 @@ export default function App() {
               </article>
             ))}
           </section>
-        </div>
+        </div>}
       </main>
     </div>
   );
