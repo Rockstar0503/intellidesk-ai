@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import TicketExtra from "./TicketExtra";
 import Dashboard from "./Dashboard";
 import Articles from "./Articles";
 import "./App.css";
@@ -60,7 +61,7 @@ export default function App() {
     act(api.patch(`/tickets/${t.id}/assignment`, { engineer_id: t.assignee_id, priority: t.priority, ...change }, auth));
   const nextSteps = (status) =>
     (user.role === "engineer"
-      ? { New: [["Start work", "In Progress"]], "In Progress": [["Mark resolved", "Resolved"]] }
+      ? { New: [["Start work", "In Progress"]], "In Progress": [["Ask user", "Waiting for User"], ["Mark resolved", "Resolved"]], "Waiting for User": [["Resume work", "In Progress"]] }
       : { Resolved: [["Close ticket", "Closed"], ["Still broken", "In Progress"]] })[status] || [];
   async function suggest(id) {
     setBusy(id);
@@ -137,8 +138,8 @@ export default function App() {
     );
   }
 
-  const steps = ["New", "In Progress", "Resolved", "Closed"];
-  const slug = (status) => status.replace(" ", "-").toLowerCase();
+  const steps = ["New", "In Progress", "Waiting for User", "Resolved", "Closed"];
+  const slug = (status) => status.replaceAll(" ", "-").toLowerCase();
   const count = (status) =>
     status === "All" ? tickets.length : tickets.filter((t) => t.status === status).length;
   const shown = tickets.filter(
@@ -146,7 +147,7 @@ export default function App() {
       (filter === "All" || t.status === filter) &&
       `${t.title} ${t.description}`.toLowerCase().includes(search.toLowerCase())
   );
-  const icons = { All: "🗂️", New: "🆕", "In Progress": "🛠️", Resolved: "✅", Closed: "🔒" };
+  const icons = { All: "🗂️", New: "🆕", "In Progress": "🛠️", "Waiting for User": "⏳", Resolved: "✅", Closed: "🔒" };
 
   return (
     <div className="shell">
@@ -213,6 +214,7 @@ export default function App() {
                       </select>
                     </div>
                   )}
+                  <TicketExtra key={t.status} ticket={t} api={api} auth={auth} isEngineer={user.role === "engineer"} onError={(e) => setError(message(e))} />
                   <ol className="track">
                     {steps.map((s, i) => (
                       <li key={s} className={i <= steps.indexOf(t.status) ? "done" : ""}>{s}</li>

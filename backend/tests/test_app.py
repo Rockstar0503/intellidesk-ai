@@ -122,3 +122,12 @@ def test_only_admin_adds_articles():
 
 def test_employee_cannot_see_dashboard():
     assert client.get("/stats", headers=login()).status_code == 403
+
+
+def test_history_and_private_notes():
+    employee = login()
+    body = {"title": "Laptop", "description": "Laptop will not start"}
+    ticket_id = client.post("/tickets", json=body, headers=employee).json()["id"]
+    history = client.get(f"/tickets/{ticket_id}/history", headers=employee).json()
+    assert history[0]["text"] == "Created the ticket"
+    assert client.get(f"/tickets/{ticket_id}/notes", headers=employee).status_code == 403

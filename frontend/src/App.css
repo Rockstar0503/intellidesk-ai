@@ -98,3 +98,5 @@ select { width: 100%; font: inherit; padding: .75rem .9rem; border: 2px solid #e
 .bar div { height: .7rem; background: #e1e7ef; border-radius: 99px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--grad); transition: width .6s ease; }
 .bar b { text-align: right; }
+
+.waiting-for-user { --c: #7c5cbf; }

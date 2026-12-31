@@ -9,7 +9,7 @@ from app.api.articles import all_articles
 
 from app.core.database import get_db
 from app.core.security import current_user
-from app.models import Comment, Suggestion, Ticket, TicketAssignment, User
+from app.models import Comment, Suggestion, Ticket, TicketAssignment, TicketHistory, User
 from app.schemas import (AssignmentUpdate, EngineerOut, CommentCreate, StatusUpdate, SuggestionOut,
                          TicketCreate, TicketOut)
 
@@ -17,10 +17,16 @@ logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
+def record(ticket, user, text: str, db: Session):
+    db.add(TicketHistory(ticket_id=ticket.id, user_id=user.id, text=text))
+
+
 @router.post("", response_model=TicketOut, status_code=201)
 def create(data: TicketCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
     ticket = Ticket(**data.model_dump(), created_by=user.id)
     db.add(ticket)
+    db.flush()  # gives the ticket its id
+    record(ticket, user, "Created the ticket", db)
     db.commit()
     return ticket
 
@@ -33,7 +39,8 @@ def list_tickets(user: User = Depends(current_user), db: Session = Depends(get_d
     return db.scalars(query).all()
 
 
-STAFF_MOVES = {("New", "In Progress"), ("In Progress", "Resolved")}
+STAFF_MOVES = {("New", "In Progress"), ("In Progress", "Resolved"),
+               ("In Progress", "Waiting for User"), ("Waiting for User", "In Progress")}
 OWNER_MOVES = {("Resolved", "Closed"), ("Resolved", "In Progress")}
 
 
@@ -53,6 +60,7 @@ def change_status(ticket_id: int, data: StatusUpdate,
         ticket.created_by == user.id and move in OWNER_MOVES)
     if not allowed:
         raise HTTPException(403, "You cannot make this status change")
+    record(ticket, user, f"Status: {ticket.status} to {data.status}", db)
     ticket.status = data.status
     db.commit()
     return ticket
@@ -65,6 +73,10 @@ def add_comment(ticket_id: int, data: CommentCreate,
     if ticket.status == "Closed":
         raise HTTPException(409, "This ticket is closed")
     ticket.comments.append(Comment(text=data.text, user_id=user.id))
+    record(ticket, user, "Added a comment", db)
+    if ticket.status == "Waiting for User" and ticket.created_by == user.id:
+        record(ticket, user, "Replied, so work can continue", db)
+        ticket.status = "In Progress"
     db.commit()
     return ticket
 
@@ -119,6 +131,8 @@ def assign(ticket_id: int, data: AssignmentUpdate,
         ticket.assignment = TicketAssignment()
     ticket.assignment.engineer_id = data.engineer_id
     ticket.assignment.priority = data.priority
+    who = db.get(User, data.engineer_id).name if data.engineer_id else "nobody"
+    record(ticket, user, f"Priority {data.priority}, assigned to {who}", db)
     db.commit()
     db.refresh(ticket)
     return ticket
