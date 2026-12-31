@@ -13,6 +13,8 @@ export default function App() {
   const [isNew, setIsNew] = useState(false);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");
+  const [ideas, setIdeas] = useState({});
+  const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const auth = { headers: { Authorization: `Bearer ${user?.token}` } };
 
@@ -49,7 +51,20 @@ export default function App() {
     (user.role === "engineer"
       ? { New: [["Start work", "In Progress"]], "In Progress": [["Mark resolved", "Resolved"]] }
       : { Resolved: [["Close ticket", "Closed"], ["Still broken", "In Progress"]] })[status] || [];
+  async function suggest(id) {
+    setBusy(id);
+    setError("");
+    try {
+      const { data } = await api.post(`/tickets/${id}/suggestion`, null, auth);
+      setIdeas((old) => ({ ...old, [id]: data }));
+    } catch (e) {
+      setError(message(e));
+      window.scrollTo(0, 0);
+    }
+    setBusy(null);
+  }
   const logout = () => {
+    setIdeas({});
     setUser(null);
     setTickets([]);
     setSearch("");
@@ -125,6 +140,19 @@ export default function App() {
                     {nextSteps(t.status).map(([label, status]) => (
                       <button key={status} onClick={() => act(api.patch(`/tickets/${t.id}/status`, { status }, auth))}>{label}</button>
                     ))}
+                    {user.role === "engineer" && !ideas[t.id] && (
+                      <button disabled={busy === t.id} onClick={() => suggest(t.id)}>
+                        {busy === t.id ? "Thinking..." : "Get AI suggestion"}
+                      </button>
+                    )}
+                    {ideas[t.id] && (
+                      <div className="idea">
+                        <b>AI suggestion (check before using)</b>
+                        <p>{ideas[t.id].category} · {ideas[t.id].priority} priority · {ideas[t.id].team} team</p>
+                        <ul>{ideas[t.id].steps.split("\n").map((s, i) => <li key={i}>{s}</li>)}</ul>
+                        <small>Source article: {ideas[t.id].source}</small>
+                      </div>
+                    )}
                     {t.comments.map((c) => (
                       <p key={c.id}><b>{c.author_name}:</b> {c.text}</p>
                     ))}

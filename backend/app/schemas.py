@@ -37,3 +37,12 @@ class TicketOut(TicketCreate):
     status: str
     created_at: datetime
     comments: list[CommentOut] = []
+
+
+class SuggestionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    category: str
+    priority: str
+    team: str
+    steps: str
+    source: str

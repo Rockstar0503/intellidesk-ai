@@ -1,12 +1,18 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import ai
+
 from app.core.database import get_db
 from app.core.security import current_user
-from app.models import Comment, Ticket, User
-from app.schemas import CommentCreate, StatusUpdate, TicketCreate, TicketOut
+from app.models import Comment, Suggestion, Ticket, User
+from app.schemas import (CommentCreate, StatusUpdate, SuggestionOut,
+                         TicketCreate, TicketOut)
 
+logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 
@@ -60,3 +66,27 @@ def add_comment(ticket_id: int, data: CommentCreate,
     ticket.comments.append(Comment(text=data.text, user_id=user.id))
     db.commit()
     return ticket
+
+
+@router.post("/{ticket_id}/suggestion", response_model=SuggestionOut)
+def suggest(ticket_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.role != "engineer":
+        raise HTTPException(403, "Only engineers can see AI suggestions")
+    ticket = visible_ticket(ticket_id, user, db)
+    saved = db.scalar(select(Suggestion).where(Suggestion.ticket_id == ticket.id))
+    if saved:
+        return saved  # reuse it, so the free limit is not wasted
+    text = f"{ticket.title}\n{ticket.description}"
+    source, article = ai.find_article(text)
+    try:
+        result = ai.ask_groq(text, article)
+        saved = Suggestion(
+            ticket_id=ticket.id, source=source, model=ai.MODEL,
+            category=str(result["category"])[:30], priority=str(result["priority"])[:20],
+            team=str(result["team"])[:30], steps="\n".join(map(str, result["steps"][:5])))
+    except Exception as error:
+        logger.error("AI suggestion failed: %r", error)
+        raise HTTPException(502, "AI suggestion failed. Check the backend terminal.")
+    db.add(saved)
+    db.commit()
+    return saved

@@ -38,3 +38,23 @@ def test_employee_cannot_resolve_or_see_other_tickets():
     assert client.post(f"{url}/comments", json={"text": "hi"}, headers=other).status_code == 404
     reply = client.post(f"{url}/comments", json={"text": "Any update?"}, headers=owner)
     assert reply.json()["comments"][0]["author_name"] == "Test"
+
+
+def test_only_engineer_gets_suggestion(monkeypatch):
+    from sqlalchemy import select
+
+    from app import ai
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    monkeypatch.setattr(ai, "ask_groq", lambda *args: {
+        "category": "Network", "priority": "High", "team": "Network", "steps": ["Restart VPN"]})
+    employee, engineer = login(), login()
+    with SessionLocal() as db:
+        db.scalars(select(User).order_by(User.id.desc())).first().role = "engineer"
+        db.commit()
+    body = {"title": "VPN down", "description": "VPN is not connecting"}
+    ticket_id = client.post("/tickets", json=body, headers=employee).json()["id"]
+    url = f"/tickets/{ticket_id}/suggestion"
+    assert client.post(url, headers=employee).status_code == 403
+    assert client.post(url, headers=engineer).json()["source"] == "vpn.md"

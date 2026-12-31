@@ -3,3 +3,5 @@ sqlalchemy
 pyjwt
 bcrypt
 pytest
+httpx
+python-dotenv
