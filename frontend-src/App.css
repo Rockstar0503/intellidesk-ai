@@ -1,0 +1,7 @@
+body { margin: 0; font-family: "Segoe UI", sans-serif; background: #eef2f6; color: #16283d; }
+main { max-width: 40rem; margin: 0 auto; padding: 1.5rem; }
+form { display: grid; gap: .6rem; margin: 1rem 0; }
+input, textarea, button { font: inherit; padding: .6rem; border: 1px solid #9aabc0; border-radius: 4px; }
+button { background: #1d4e89; color: white; cursor: pointer; }
+article { background: white; border-left: 4px solid #1d4e89; padding: .5rem 1rem; margin: .8rem 0; }
+[role="alert"] { color: #a12622; }
