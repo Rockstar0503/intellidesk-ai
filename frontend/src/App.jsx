@@ -11,8 +11,10 @@ const message = (e) =>
 export default function App() {
   const [user, setUser] = useState(null);
   const [isNew, setIsNew] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState("All");
   const [ideas, setIdeas] = useState({});
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
@@ -68,6 +70,8 @@ export default function App() {
     setUser(null);
     setTickets([]);
     setSearch("");
+    setShowPassword(false);
+    setFilter("All");
     setError("");
   };
 
@@ -80,13 +84,30 @@ export default function App() {
           <p className="brand">IntelliDesk AI</p>
           <h1>IT problems, reported and tracked in one place.</h1>
           <p>Raise a ticket and follow its status until it is fixed.</p>
+          <ul className="features">
+            <li>🎫 Report a problem in seconds</li>
+            <li>📍 Track every step to the fix</li>
+            <li>✨ AI suggestions for engineers</li>
+          </ul>
         </section>
         <form className="card" onSubmit={(e) => submit(e, signIn)}>
           <h2>{isNew ? "Create your account" : "Welcome back"}</h2>
           {alert}
           {isNew && <label>Name<input name="name" minLength="2" required /></label>}
           <label>Email<input name="email" type="email" required /></label>
-          <label>Password<input name="password" type="password" minLength="8" required /></label>
+          <label>Password
+            <span className="password">
+              <input name="password" type={showPassword ? "text" : "password"} minLength="8" required />
+              <button type="button" className="eye" onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                  {!showPassword && <path d="M4 4l16 16" />}
+                </svg>
+              </button>
+            </span>
+          </label>
           <button>{isNew ? "Create account" : "Log in"}</button>
           <button type="button" className="link" onClick={() => { setIsNew(!isNew); setError(""); }}>
             {isNew ? "I already have an account" : "I am new here"}
@@ -96,23 +117,43 @@ export default function App() {
     );
   }
 
-  const shown = tickets.filter((t) =>
-    `${t.title} ${t.description}`.toLowerCase().includes(search.toLowerCase())
+  const steps = ["New", "In Progress", "Resolved", "Closed"];
+  const slug = (status) => status.replace(" ", "-").toLowerCase();
+  const count = (status) =>
+    status === "All" ? tickets.length : tickets.filter((t) => t.status === status).length;
+  const shown = tickets.filter(
+    (t) =>
+      (filter === "All" || t.status === filter) &&
+      `${t.title} ${t.description}`.toLowerCase().includes(search.toLowerCase())
   );
-  const newCount = tickets.filter((t) => t.status === "New").length;
+  const icons = { All: "🗂️", New: "🆕", "In Progress": "🛠️", Resolved: "✅", Closed: "🔒" };
 
   return (
-    <>
-      <header>
+    <div className="shell">
+      <aside>
         <p className="brand">IntelliDesk AI</p>
-        <span>{user.name} ({user.role})</span>
-        <button onClick={logout}>Log out</button>
-      </header>
+        <nav>
+          {["All", ...steps].map((s) => (
+            <button key={s} className={filter === s ? "active" : ""} onClick={() => setFilter(s)}>
+              <span>{icons[s]} {s}</span><em>{count(s)}</em>
+            </button>
+          ))}
+        </nav>
+        <div className="me">
+          <span className="avatar">{user.name[0].toUpperCase()}</span>
+          <div>{user.name}<small>{user.role}</small></div>
+          <button onClick={logout}>Log out</button>
+        </div>
+      </aside>
       <main>
+        <div className="hero">
+          <h1>Hello, {user.name} 👋</h1>
+          <p>{user.role === "engineer" ? "Here is the support queue." : "Tell us what is wrong and follow the fix here."}</p>
+        </div>
         <div className="stats">
-          <div><strong>{tickets.length}</strong>Total tickets</div>
-          <div><strong>{newCount}</strong>New</div>
-          <div><strong>{tickets.length - newCount}</strong>Being handled or done</div>
+          {steps.map((s) => (
+            <div key={s} className={slug(s)}><span>{icons[s]}</span><strong>{count(s)}</strong>{s}</div>
+          ))}
         </div>
         {alert}
         <div className="columns">
@@ -123,19 +164,24 @@ export default function App() {
             <button>Create ticket</button>
           </form>
           <section>
-            <h2>Tickets</h2>
-            <input aria-label="Search tickets" placeholder="Search tickets" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <h2>{filter} tickets</h2>
+            <input aria-label="Search tickets" placeholder="🔍 Search tickets" value={search} onChange={(e) => setSearch(e.target.value)} />
             {shown.length === 0 && (
-              <p className="empty">{tickets.length ? "No tickets match your search." : "No tickets yet. Report your first problem."}</p>
+              <p className="empty">{tickets.length ? "No tickets match this view." : "No tickets yet. Report your first problem."}</p>
             )}
             {shown.map((t) => (
-              <article key={t.id}>
+              <article key={t.id} className={slug(t.status)}>
                 <div className="stub">#{t.id}</div>
                 <div className="body">
                   <h3>{t.title}</h3>
                   <p>{t.description}</p>
                   <span className="badge">{t.status}</span>
                   <time>{new Date(t.created_at).toLocaleDateString()}</time>
+                  <ol className="track">
+                    {steps.map((s, i) => (
+                      <li key={s} className={i <= steps.indexOf(t.status) ? "done" : ""}>{s}</li>
+                    ))}
+                  </ol>
                   <div className="extra">
                     {nextSteps(t.status).map(([label, status]) => (
                       <button key={status} onClick={() => act(api.patch(`/tickets/${t.id}/status`, { status }, auth))}>{label}</button>
@@ -169,6 +215,6 @@ export default function App() {
           </section>
         </div>
       </main>
-    </>
+    </div>
   );
 }

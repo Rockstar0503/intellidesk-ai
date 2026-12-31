@@ -1,23 +1,61 @@
 # IntelliDesk AI
-IT helpdesk built with FastAPI and React. Done: register, login, create and list tickets.
 
-## Run the backend (Windows)
-    cd backend
+An IT helpdesk web app. Employees report technical problems, engineers resolve them, and AI suggests troubleshooting steps based on help articles.
+
+## Features
+- Register and log in (hashed passwords, JWT)
+- Employee and engineer roles
+- Create, search and track tickets
+- Status flow: New → In Progress → Resolved → Closed (with reopen)
+- Comments on tickets
+- AI suggestion of category, priority, team and steps, with the source article
+
+## Tech stack
+React, JavaScript, CSS, Axios, Python, FastAPI, SQLAlchemy, SQLite, Groq API (RAG), Pytest
+
+## How it works
+```mermaid
+flowchart LR
+    A[React] --> B[FastAPI]
+    B --> C[(SQLite)]
+    B --> D[Find best help article]
+    D --> E[Groq API]
+    E --> B
+```
+
+## Screenshots
+![Login](screenshots/login.png)
+![Employee dashboard](screenshots/dashboard.png)
+![AI suggestion](screenshots/ai-suggestion.png)
+
+## Run it (Windows)
+You need Python, Node.js and a Groq API key.
+
+Backend:
+
+    git clone https://github.com/Rockstar0503/intellidesk-ai.git
+    cd intellidesk-ai\backend
     python -m venv .venv
     .venv\Scripts\activate
     pip install -r requirements.txt
+
+Create `backend/.env` containing `GROQ_API_KEY=your_key`, then:
+
     uvicorn app.main:app --reload
 
-API docs: http://localhost:8000/docs . Tests: python -m pytest
+Frontend (second terminal):
 
-## Run the frontend (second terminal, from the project folder)
-    npm create vite@latest frontend -- --template react
-    Copy-Item frontend-src\* frontend\src\ -Force
-    cd frontend
+    cd intellidesk-ai\frontend
     npm install
-    npm install axios
     npm run dev
 
-Open http://localhost:5173
-If the create command starts the app by itself, press Ctrl+C and run the remaining lines.
-In main.jsx, remove the line that imports index.css.
+Open http://localhost:5173. API docs are at http://localhost:8000/docs.
+
+To make an account an engineer (in `backend`):
+
+    python make_engineer.py you@example.com
+
+Tests: `python -m pytest`
+
+## Planned improvements
+PostgreSQL with pgvector for semantic search, Docker, an admin role and knowledge base management.
