@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -10,6 +11,8 @@ class Login(BaseModel):
 
 class Register(Login):
     name: str = Field(min_length=2, max_length=100)
+    role: Literal["employee", "engineer"] = "employee"
+    staff_code: str = ""
 
 
 class TicketCreate(BaseModel):

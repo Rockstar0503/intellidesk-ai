@@ -81,3 +81,5 @@ article:hover { box-shadow: 0 14px 30px #1f2d4424; }
 button:hover { transform: translateY(-1px); box-shadow: 0 6px 14px #3b6ea840; }
 .track li { transition: border-color .4s ease; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+select { width: 100%; font: inherit; padding: .75rem .9rem; border: 2px solid #e1e7ef; border-radius: 12px; background: #fbfcfe; color: inherit; }

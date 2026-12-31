@@ -58,3 +58,14 @@ def test_only_engineer_gets_suggestion(monkeypatch):
     url = f"/tickets/{ticket_id}/suggestion"
     assert client.post(url, headers=employee).status_code == 403
     assert client.post(url, headers=engineer).json()["source"] == "vpn.md"
+
+
+def test_role_chosen_at_registration(monkeypatch):
+    monkeypatch.setenv("ENGINEER_CODE", "test-code")
+    user = {"name": "Rahul", "email": f"{uuid.uuid4().hex}@example.com",
+            "password": "secret123", "role": "engineer"}
+    assert client.post("/auth/register", json=user).status_code == 403
+    user["staff_code"] = "test-code"
+    assert client.post("/auth/register", json=user).status_code == 201
+    assert client.post("/auth/login", json=user).json()["role"] == "engineer"
+    assert client.post("/auth/register", json={**user, "role": "admin"}).status_code == 422

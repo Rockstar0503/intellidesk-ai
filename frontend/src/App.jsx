@@ -11,6 +11,7 @@ const message = (e) =>
 export default function App() {
   const [user, setUser] = useState(null);
   const [isNew, setIsNew] = useState(false);
+  const [role, setRole] = useState("employee");
   const [showPassword, setShowPassword] = useState(false);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");
@@ -94,6 +95,17 @@ export default function App() {
           <h2>{isNew ? "Create your account" : "Welcome back"}</h2>
           {alert}
           {isNew && <label>Name<input name="name" minLength="2" required /></label>}
+          {isNew && (
+            <label>I am an
+              <select name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+                <option value="employee">Employee</option>
+                <option value="engineer">Engineer</option>
+              </select>
+            </label>
+          )}
+          {isNew && role === "engineer" && (
+            <label>Staff code<input name="staff_code" type="password" required /></label>
+          )}
           <label>Email<input name="email" type="email" required /></label>
           <label>Password
             <span className="password">

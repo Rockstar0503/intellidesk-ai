@@ -11,13 +11,13 @@ An IT helpdesk web app. Employees report technical problems, engineers resolve t
 - AI suggestion of category, priority, team and steps, with the source article
 
 ## Tech stack
-React, JavaScript, CSS, Axios, Python, FastAPI, SQLAlchemy, SQLite, Groq API (RAG), Pytest, Docker, Nginx
+React, JavaScript, CSS, Axios, Python, FastAPI, SQLAlchemy, PostgreSQL (SQLite without Docker), Groq API (RAG), Pytest, Docker, Nginx
 
 ## How it works
 ```mermaid
 flowchart LR
     A[React] --> B[FastAPI]
-    B --> C[(SQLite)]
+    B --> C[(PostgreSQL)]
     B --> D[Find best help article]
     D --> E[Groq API]
     E --> B
@@ -67,4 +67,4 @@ To make an account an engineer (in `backend`):
 Tests: `python -m pytest`
 
 ## Planned improvements
-PostgreSQL with pgvector for semantic search, an admin role and knowledge base management.
+pgvector for semantic search, an admin role and knowledge base management.
