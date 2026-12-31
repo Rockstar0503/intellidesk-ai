@@ -43,6 +43,12 @@ export default function App() {
     await api.post("/tickets", data, auth);
     await load();
   };
+  const act = (request) =>
+    request.then(load).catch((e) => setError(message(e)));
+  const nextSteps = (status) =>
+    (user.role === "engineer"
+      ? { New: [["Start work", "In Progress"]], "In Progress": [["Mark resolved", "Resolved"]] }
+      : { Resolved: [["Close ticket", "Closed"], ["Still broken", "In Progress"]] })[status] || [];
   const logout = () => {
     setUser(null);
     setTickets([]);
@@ -115,6 +121,20 @@ export default function App() {
                   <p>{t.description}</p>
                   <span className="badge">{t.status}</span>
                   <time>{new Date(t.created_at).toLocaleDateString()}</time>
+                  <div className="extra">
+                    {nextSteps(t.status).map(([label, status]) => (
+                      <button key={status} onClick={() => act(api.patch(`/tickets/${t.id}/status`, { status }, auth))}>{label}</button>
+                    ))}
+                    {t.comments.map((c) => (
+                      <p key={c.id}><b>{c.author_name}:</b> {c.text}</p>
+                    ))}
+                    {t.status !== "Closed" && (
+                      <form onSubmit={(e) => submit(e, async (data) => { await api.post(`/tickets/${t.id}/comments`, data, auth); await load(); })}>
+                        <input name="text" aria-label="Comment" placeholder="Write a comment" required />
+                        <button>Send</button>
+                      </form>
+                    )}
+                  </div>
                 </div>
               </article>
             ))}

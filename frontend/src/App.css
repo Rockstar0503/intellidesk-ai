@@ -44,3 +44,7 @@ time { justify-self: end; font-size: .8rem; color: #52667a; }
   .intro { padding: 2rem; }
   .stats { grid-template-columns: 1fr; }
 }
+
+.extra { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .5rem; }
+.extra p, .extra form { flex-basis: 100%; }
+.extra form { display: flex; gap: .5rem; }

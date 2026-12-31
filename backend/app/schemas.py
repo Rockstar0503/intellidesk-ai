@@ -17,8 +17,23 @@ class TicketCreate(BaseModel):
     description: str = Field(min_length=10, max_length=5000)
 
 
+class CommentCreate(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+
+
+class CommentOut(CommentCreate):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    author_name: str
+
+
+class StatusUpdate(BaseModel):
+    status: str
+
+
 class TicketOut(TicketCreate):
     model_config = ConfigDict(from_attributes=True)
     id: int
     status: str
     created_at: datetime
+    comments: list[CommentOut] = []

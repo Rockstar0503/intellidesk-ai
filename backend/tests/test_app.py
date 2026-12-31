@@ -27,3 +27,14 @@ def test_employee_sees_only_own_tickets():
 
 def test_tickets_need_login():
     assert client.get("/tickets").status_code in (401, 403)
+
+
+def test_employee_cannot_resolve_or_see_other_tickets():
+    owner, other = login(), login()
+    body = {"title": "Printer", "description": "Printer is not printing"}
+    ticket_id = client.post("/tickets", json=body, headers=owner).json()["id"]
+    url = f"/tickets/{ticket_id}"
+    assert client.patch(f"{url}/status", json={"status": "Resolved"}, headers=owner).status_code == 403
+    assert client.post(f"{url}/comments", json={"text": "hi"}, headers=other).status_code == 404
+    reply = client.post(f"{url}/comments", json={"text": "Any update?"}, headers=owner)
+    assert reply.json()["comments"][0]["author_name"] == "Test"
