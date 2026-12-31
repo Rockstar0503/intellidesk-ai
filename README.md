@@ -68,3 +68,6 @@ Tests: `python -m pytest`
 
 ## Planned improvements
 pgvector for semantic search, an admin role and knowledge base management.
+
+## Engineer sign-up
+Add ENGINEER_CODE=your_secret_word to backend/.env. Engineers enter this code when they create an account.
