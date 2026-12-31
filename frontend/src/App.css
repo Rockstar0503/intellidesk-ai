@@ -92,3 +92,9 @@ select { width: 100%; font: inherit; padding: .75rem .9rem; border: 2px solid #e
 .user select { width: 11rem; }
 
 .article-form { display: grid; gap: .8rem; }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.charts .card { align-content: start; gap: .6rem; }
+.bar { display: grid; grid-template-columns: 7rem 1fr 2rem; align-items: center; gap: .6rem; font-size: .9rem; }
+.bar div { height: .7rem; background: #e1e7ef; border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--grad); transition: width .6s ease; }
+.bar b { text-align: right; }

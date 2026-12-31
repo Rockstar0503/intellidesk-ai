@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import Dashboard from "./Dashboard";
 import Articles from "./Articles";
 import "./App.css";
 
@@ -175,6 +176,7 @@ export default function App() {
           ))}
         </div>
         {alert}
+        {user.role !== "employee" && <Dashboard api={api} auth={auth} version={tickets} onError={(e) => setError(message(e))} />}
         {user.role === "admin" && <Users api={api} auth={auth} onError={(e) => setError(message(e))} />}
         {user.role === "admin" && <Articles api={api} auth={auth} onError={(e) => setError(message(e))} />}
         {user.role !== "admin" && <div className="columns">

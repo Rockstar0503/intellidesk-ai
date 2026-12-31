@@ -118,3 +118,7 @@ def test_only_admin_adds_articles():
     article = {"title": "Monitor blank", "content": "Check the power cable."}
     assert client.post("/articles", json=article, headers=login()).status_code == 403
     assert client.post("/articles", json=article, headers=admin).status_code == 201
+
+
+def test_employee_cannot_see_dashboard():
+    assert client.get("/stats", headers=login()).status_code == 403
