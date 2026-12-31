@@ -23,14 +23,14 @@ def words(text: str) -> set:
     return set(re.findall(r"[a-z0-9-]{3,}", text.lower())) - SKIP
 
 
-def find_article(query: str):
-    best, best_score = None, 0
-    for path in sorted((BASE / "knowledge").glob("*.md")):
-        text = path.read_text(encoding="utf-8")
-        score = len(words(query) & words(text))
+def find_article(query: str, articles):
+    """Keyword retrieval: pick the article sharing the most words with the ticket."""
+    best, best_score = ("none", "No matching article."), 0
+    for article in articles:
+        score = len(words(query) & words(f"{article.title} {article.content}"))
         if score > best_score:
-            best, best_score = (path.name, text), score
-    return best or ("none", "No matching article.")
+            best, best_score = (article.title, article.content), score
+    return best
 
 
 def mask(text: str) -> str:

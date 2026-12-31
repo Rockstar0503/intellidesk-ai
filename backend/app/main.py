@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from fastapi.responses import RedirectResponse
 
-from app.api import auth, tickets, users
+from app.api import articles, auth, tickets, users
 from app.core.database import Base, engine
 
 Base.metadata.create_all(engine)  # Alembic replaces this later
@@ -14,6 +14,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
 app.include_router(auth.router)
 app.include_router(tickets.router)
 app.include_router(users.router)
+app.include_router(articles.router)
 
 
 @app.get("/")

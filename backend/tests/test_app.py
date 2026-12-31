@@ -57,7 +57,7 @@ def test_only_engineer_gets_suggestion(monkeypatch):
     ticket_id = client.post("/tickets", json=body, headers=employee).json()["id"]
     url = f"/tickets/{ticket_id}/suggestion"
     assert client.post(url, headers=employee).status_code == 403
-    assert client.post(url, headers=engineer).json()["source"] == "vpn.md"
+    assert client.post(url, headers=engineer).json()["source"] == "VPN not connecting"
 
 
 def test_role_chosen_at_registration(monkeypatch):
@@ -103,3 +103,18 @@ def test_only_admin_changes_roles():
         db.commit()
     reply = client.patch(f"/users/{target}/role", json={"role": "engineer"}, headers=admin)
     assert reply.json()["role"] == "engineer"
+
+
+def test_only_admin_adds_articles():
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    admin = login()
+    with SessionLocal() as db:
+        db.scalars(select(User).order_by(User.id.desc())).first().role = "admin"
+        db.commit()
+    article = {"title": "Monitor blank", "content": "Check the power cable."}
+    assert client.post("/articles", json=article, headers=login()).status_code == 403
+    assert client.post("/articles", json=article, headers=admin).status_code == 201

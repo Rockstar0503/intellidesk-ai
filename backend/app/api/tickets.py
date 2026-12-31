@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app import ai
+from app.api.articles import all_articles
 
 from app.core.database import get_db
 from app.core.security import current_user
@@ -77,7 +78,7 @@ def suggest(ticket_id: int, user: User = Depends(current_user), db: Session = De
     if saved:
         return saved  # reuse it, so the free limit is not wasted
     text = f"{ticket.title}\n{ticket.description}"
-    source, article = ai.find_article(text)
+    source, article = ai.find_article(text, all_articles(db))
     try:
         result = ai.ask_groq(text, article)
         saved = Suggestion(

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import Articles from "./Articles";
 import "./App.css";
 
 const api = axios.create({ baseURL: "http://localhost:8000" });
@@ -175,6 +176,7 @@ export default function App() {
         </div>
         {alert}
         {user.role === "admin" && <Users api={api} auth={auth} onError={(e) => setError(message(e))} />}
+        {user.role === "admin" && <Articles api={api} auth={auth} onError={(e) => setError(message(e))} />}
         {user.role !== "admin" && <div className="columns">
           <form className="card" onSubmit={(e) => submit(e, addTicket)}>
             <h2>Report a problem</h2>
