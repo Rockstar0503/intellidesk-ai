@@ -131,3 +131,22 @@ def test_history_and_private_notes():
     history = client.get(f"/tickets/{ticket_id}/history", headers=employee).json()
     assert history[0]["text"] == "Created the ticket"
     assert client.get(f"/tickets/{ticket_id}/notes", headers=employee).status_code == 403
+
+
+def test_requester_is_notified():
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    employee, engineer = login(), login()
+    with SessionLocal() as db:
+        db.scalars(select(User).order_by(User.id.desc())).first().role = "engineer"
+        db.commit()
+    body = {"title": "Keyboard", "description": "Keyboard is not typing"}
+    ticket_id = client.post("/tickets", json=body, headers=employee).json()["id"]
+    client.patch(f"/tickets/{ticket_id}/status", json={"status": "In Progress"}, headers=engineer)
+    assert "In Progress" in client.get("/notifications", headers=employee).json()[0]["text"]
+    assert client.get("/notifications", headers=engineer).json() == []
+    client.post("/notifications/read", headers=employee)
+    assert client.get("/notifications", headers=employee).json()[0]["is_read"]

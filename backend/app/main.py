@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from fastapi.responses import RedirectResponse
 
-from app.api import articles, auth, history, stats, tickets, users
+from app.api import articles, auth, history, notifications, stats, tickets, users
 from app.core.database import Base, engine
 
 Base.metadata.create_all(engine)  # Alembic replaces this later
@@ -17,6 +17,7 @@ app.include_router(users.router)
 app.include_router(articles.router)
 app.include_router(stats.router)
 app.include_router(history.router)
+app.include_router(notifications.router)
 
 
 @app.get("/")

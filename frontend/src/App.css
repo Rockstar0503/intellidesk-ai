@@ -100,3 +100,22 @@ select { width: 100%; font: inherit; padding: .75rem .9rem; border: 2px solid #e
 .bar b { text-align: right; }
 
 .waiting-for-user { --c: #7c5cbf; }
+
+.bell { float: right; position: relative; color: var(--ink); }
+.bell > button { background: #ffffff2e; }
+.bell em { font-style: normal; background: #c53030; border-radius: 99px; padding: 0 .5rem; }
+.bell ul { position: absolute; right: 0; z-index: 5; width: min(20rem, 75vw); max-height: 18rem; overflow: auto; list-style: none; padding: .5rem; margin: .4rem 0; background: white; border-radius: 14px; box-shadow: 0 14px 30px #1f2d4440; }
+.bell li { padding: .6rem; border-bottom: 1px solid #e1e7ef; font-size: .9rem; }
+.bell li.unread { font-weight: 600; background: #eaf1f9; }
+.hero { position: relative; z-index: 4; }
+
+/* notification panel */
+.bell .panel { position: absolute; right: 0; top: calc(100% + .6rem); z-index: 20; width: min(22rem, 80vw); background: white; color: var(--ink); border-radius: 16px; overflow: hidden; box-shadow: 0 20px 45px #1f2d4440; transform-origin: top right; animation: drop .25s ease; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; padding: .7rem 1rem; border-bottom: 1px solid #e1e7ef; }
+.panel-head button { background: none; color: #64748b; padding: .2rem .5rem; }
+.bell .panel ul { position: static; width: auto; max-height: 20rem; margin: 0; padding: 0; box-shadow: none; border-radius: 0; }
+.bell .panel li { padding: .8rem 1rem; }
+.bell .panel li small { display: block; margin-top: .25rem; font-weight: 400; color: #64748b; }
+.bell .panel li.unread { border-left: 4px solid var(--violet); }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .bell .panel { animation: none; } }

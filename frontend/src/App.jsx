@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import Notifications from "./Notifications";
 import TicketExtra from "./TicketExtra";
 import Dashboard from "./Dashboard";
 import Articles from "./Articles";
@@ -168,6 +169,7 @@ export default function App() {
       </aside>
       <main>
         <div className="hero">
+          <Notifications api={api} auth={auth} onNew={load} />
           <h1>Hello, {user.name} 👋</h1>
           <p>{user.role === "engineer" ? "Here is the support queue." : "Tell us what is wrong and follow the fix here."}</p>
         </div>

@@ -9,7 +9,7 @@ from app.api.articles import all_articles
 
 from app.core.database import get_db
 from app.core.security import current_user
-from app.models import Comment, Suggestion, Ticket, TicketAssignment, TicketHistory, User
+from app.models import Notification, Comment, Suggestion, Ticket, TicketAssignment, TicketHistory, User
 from app.schemas import (AssignmentUpdate, EngineerOut, CommentCreate, StatusUpdate, SuggestionOut,
                          TicketCreate, TicketOut)
 
@@ -19,6 +19,10 @@ router = APIRouter(prefix="/tickets", tags=["tickets"])
 
 def record(ticket, user, text: str, db: Session):
     db.add(TicketHistory(ticket_id=ticket.id, user_id=user.id, text=text))
+    # Tell the requester and the assigned engineer, but not the person who did it
+    for person in {ticket.created_by, ticket.assignee_id} - {user.id, None}:
+        db.add(Notification(user_id=person, ticket_id=ticket.id,
+                            text=f"Ticket #{ticket.id}: {text} (by {user.name})"[:300]))
 
 
 @router.post("", response_model=TicketOut, status_code=201)
