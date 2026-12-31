@@ -28,7 +28,20 @@ class Ticket(Base):
     description: Mapped[str] = mapped_column(Text)
     status: Mapped[str] = mapped_column(String(20), default="New", index=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    assignment: Mapped["TicketAssignment | None"] = relationship()
     comments: Mapped[list["Comment"]] = relationship(order_by="Comment.id")
+
+    @property
+    def priority(self):
+        return self.assignment.priority if self.assignment else "Medium"
+
+    @property
+    def assignee_id(self):
+        return self.assignment.engineer_id if self.assignment else None
+
+    @property
+    def assignee_name(self):
+        return self.assignment.engineer.name if self.assignee_id else None
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
 
@@ -60,3 +73,15 @@ class Suggestion(Base):
     model: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class TicketAssignment(Base):
+    """A separate table, so existing tickets need no database migration."""
+    __tablename__ = "ticket_assignments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), unique=True)
+    engineer_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    priority: Mapped[str] = mapped_column(String(20), default="Medium")
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+    engineer: Mapped[User | None] = relationship()

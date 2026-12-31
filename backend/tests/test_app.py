@@ -69,3 +69,20 @@ def test_role_chosen_at_registration(monkeypatch):
     assert client.post("/auth/register", json=user).status_code == 201
     assert client.post("/auth/login", json=user).json()["role"] == "engineer"
     assert client.post("/auth/register", json={**user, "role": "admin"}).status_code == 422
+
+
+def test_engineer_assigns_ticket(monkeypatch):
+    monkeypatch.setenv("ENGINEER_CODE", "test-code")
+    engineer = {"name": "Asha", "email": f"{uuid.uuid4().hex}@example.com", "password": "secret123",
+                "role": "engineer", "staff_code": "test-code"}
+    client.post("/auth/register", json=engineer)
+    token = client.post("/auth/login", json=engineer).json()["token"]
+    staff, employee = {"Authorization": f"Bearer {token}"}, login()
+    body = {"title": "Email", "description": "Email is not sending"}
+    ticket_id = client.post("/tickets", json=body, headers=employee).json()["id"]
+    me = [e for e in client.get("/tickets/engineers", headers=staff).json() if e["name"] == "Asha"][-1]
+    url = f"/tickets/{ticket_id}/assignment"
+    change = {"engineer_id": me["id"], "priority": "High"}
+    assert client.patch(url, json=change, headers=employee).status_code == 403
+    result = client.patch(url, json=change, headers=staff).json()
+    assert (result["assignee_name"], result["priority"]) == ("Asha", "High")

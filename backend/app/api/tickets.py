@@ -8,8 +8,8 @@ from app import ai
 
 from app.core.database import get_db
 from app.core.security import current_user
-from app.models import Comment, Suggestion, Ticket, User
-from app.schemas import (CommentCreate, StatusUpdate, SuggestionOut,
+from app.models import Comment, Suggestion, Ticket, TicketAssignment, User
+from app.schemas import (AssignmentUpdate, EngineerOut, CommentCreate, StatusUpdate, SuggestionOut,
                          TicketCreate, TicketOut)
 
 logger = logging.getLogger("uvicorn.error")
@@ -90,3 +90,34 @@ def suggest(ticket_id: int, user: User = Depends(current_user), db: Session = De
     db.add(saved)
     db.commit()
     return saved
+
+
+def require_engineer(user: User):
+    if user.role != "engineer":
+        raise HTTPException(403, "Only engineers can do this")
+
+
+@router.get("/engineers", response_model=list[EngineerOut])
+def engineers(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_engineer(user)
+    return db.scalars(select(User).where(User.role == "engineer").order_by(User.name)).all()
+
+
+@router.patch("/{ticket_id}/assignment", response_model=TicketOut)
+def assign(ticket_id: int, data: AssignmentUpdate,
+           user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_engineer(user)
+    ticket = visible_ticket(ticket_id, user, db)
+    if ticket.status == "Closed":
+        raise HTTPException(409, "This ticket is closed")
+    if data.engineer_id is not None:
+        chosen = db.get(User, data.engineer_id)
+        if not chosen or chosen.role != "engineer":
+            raise HTTPException(422, "Choose an engineer")
+    if not ticket.assignment:
+        ticket.assignment = TicketAssignment()
+    ticket.assignment.engineer_id = data.engineer_id
+    ticket.assignment.priority = data.priority
+    db.commit()
+    db.refresh(ticket)
+    return ticket

@@ -15,6 +15,7 @@ export default function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState("");
+  const [engineers, setEngineers] = useState([]);
   const [filter, setFilter] = useState("All");
   const [ideas, setIdeas] = useState({});
   const [busy, setBusy] = useState(null);
@@ -26,6 +27,8 @@ export default function App() {
 
   useEffect(() => {
     if (user) load();
+    if (user?.role === "engineer")
+      api.get("/tickets/engineers", auth).then((r) => setEngineers(r.data)).catch((e) => setError(message(e)));
   }, [user]);
 
   async function submit(event, action) {
@@ -50,6 +53,8 @@ export default function App() {
   };
   const act = (request) =>
     request.then(load).catch((e) => setError(message(e)));
+  const assign = (t, change) =>
+    act(api.patch(`/tickets/${t.id}/assignment`, { engineer_id: t.assignee_id, priority: t.priority, ...change }, auth));
   const nextSteps = (status) =>
     (user.role === "engineer"
       ? { New: [["Start work", "In Progress"]], "In Progress": [["Mark resolved", "Resolved"]] }
@@ -189,6 +194,19 @@ export default function App() {
                   <p>{t.description}</p>
                   <span className="badge">{t.status}</span>
                   <time>{new Date(t.created_at).toLocaleDateString()}</time>
+                  <p className="meta">{t.priority} priority · {t.assignee_name ? `Assigned to ${t.assignee_name}` : "Not assigned"}</p>
+                  {user.role === "engineer" && t.status !== "Closed" && (
+                    <div className="assign">
+                      <select aria-label="Assigned engineer" value={t.assignee_id ?? ""}
+                        onChange={(e) => assign(t, { engineer_id: e.target.value ? Number(e.target.value) : null })}>
+                        <option value="">Not assigned</option>
+                        {engineers.map((en) => <option key={en.id} value={en.id}>{en.name}</option>)}
+                      </select>
+                      <select aria-label="Priority" value={t.priority} onChange={(e) => assign(t, { priority: e.target.value })}>
+                        {["Low", "Medium", "High", "Critical"].map((p) => <option key={p}>{p}</option>)}
+                      </select>
+                    </div>
+                  )}
                   <ol className="track">
                     {steps.map((s, i) => (
                       <li key={s} className={i <= steps.indexOf(t.status) ? "done" : ""}>{s}</li>

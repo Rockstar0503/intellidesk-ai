@@ -40,6 +40,9 @@ class TicketOut(TicketCreate):
     status: str
     created_at: datetime
     comments: list[CommentOut] = []
+    priority: str
+    assignee_id: int | None
+    assignee_name: str | None
 
 
 class SuggestionOut(BaseModel):
@@ -49,3 +52,14 @@ class SuggestionOut(BaseModel):
     team: str
     steps: str
     source: str
+
+
+class AssignmentUpdate(BaseModel):
+    engineer_id: int | None = None
+    priority: Literal["Low", "Medium", "High", "Critical"]
+
+
+class EngineerOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    name: str
