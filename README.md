@@ -11,7 +11,7 @@ An IT helpdesk web app. Employees report technical problems, engineers resolve t
 - AI suggestion of category, priority, team and steps, with the source article
 
 ## Tech stack
-React, JavaScript, CSS, Axios, Python, FastAPI, SQLAlchemy, SQLite, Groq API (RAG), Pytest
+React, JavaScript, CSS, Axios, Python, FastAPI, SQLAlchemy, SQLite, Groq API (RAG), Pytest, Docker, Nginx
 
 ## How it works
 ```mermaid
@@ -28,7 +28,16 @@ flowchart LR
 ![Employee dashboard](screenshots/dashboard.png)
 ![AI suggestion](screenshots/ai-suggestion.png)
 
-## Run it (Windows)
+## Run with Docker
+You need Docker Desktop and a Groq API key. Create `backend/.env` containing `GROQ_API_KEY=your_key`, then run in the project folder:
+
+    docker compose up --build
+
+Open http://localhost:5173. To make a registered account an engineer:
+
+    docker compose exec backend python make_engineer.py you@example.com
+
+## Run without Docker (Windows)
 You need Python, Node.js and a Groq API key.
 
 Backend:
@@ -58,4 +67,4 @@ To make an account an engineer (in `backend`):
 Tests: `python -m pytest`
 
 ## Planned improvements
-PostgreSQL with pgvector for semantic search, Docker, an admin role and knowledge base management.
+PostgreSQL with pgvector for semantic search, an admin role and knowledge base management.
