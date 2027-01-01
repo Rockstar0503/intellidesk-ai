@@ -9,8 +9,8 @@ from app.api.articles import all_articles
 
 from app.core.database import get_db
 from app.core.security import current_user
-from app.models import Notification, Comment, Suggestion, Ticket, TicketAssignment, TicketHistory, User
-from app.schemas import (AssignmentUpdate, EngineerOut, CommentCreate, StatusUpdate, SuggestionOut,
+from app.models import Category, TicketCategory, Notification, Comment, Suggestion, Ticket, TicketAssignment, TicketHistory, User
+from app.schemas import (TicketNew, AssignmentUpdate, EngineerOut, CommentCreate, StatusUpdate, SuggestionOut,
                          TicketCreate, TicketOut)
 
 logger = logging.getLogger("uvicorn.error")
@@ -26,8 +26,13 @@ def record(ticket, user, text: str, db: Session):
 
 
 @router.post("", response_model=TicketOut, status_code=201)
-def create(data: TicketCreate, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    ticket = Ticket(**data.model_dump(), created_by=user.id)
+def create(data: TicketNew, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    ticket = Ticket(**data.model_dump(exclude={"category_id"}), created_by=user.id)
+    if data.category_id is not None:
+        category = db.get(Category, data.category_id)
+        if not category or not category.is_active:
+            raise HTTPException(422, "Choose a valid category")
+        ticket.category_link = TicketCategory(category_id=category.id)
     db.add(ticket)
     db.flush()  # gives the ticket its id
     record(ticket, user, "Created the ticket", db)

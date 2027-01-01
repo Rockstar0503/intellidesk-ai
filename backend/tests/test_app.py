@@ -186,3 +186,20 @@ def test_reset_password_and_logout(caplog):
 def test_unknown_email_cannot_reset():
     reply = client.post("/auth/forgot", json={"email": "nobody@example.com"})
     assert reply.status_code == 404
+
+
+def test_admin_manages_categories():
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    admin = login()
+    with SessionLocal() as db:
+        db.scalars(select(User).order_by(User.id.desc())).first().role = "admin"
+        db.commit()
+    employee, item = login(), {"name": "Network"}
+    assert client.post("/lookups/categories", json=item, headers=employee).status_code == 403
+    category = client.post("/lookups/categories", json=item, headers=admin).json()
+    body = {"title": "Wifi", "description": "Wifi keeps dropping", "category_id": category["id"]}
+    assert client.post("/tickets", json=body, headers=employee).json()["category"] == "Network"

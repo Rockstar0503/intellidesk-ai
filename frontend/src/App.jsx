@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import Lookups from "./Lookups";
+import CategorySelect from "./CategorySelect";
 import ResetPassword from "./ResetPassword";
 import Attachments from "./Attachments";
 import Notifications from "./Notifications";
@@ -58,7 +60,7 @@ export default function App() {
     setUser((await api.post("/auth/login", data)).data);
   };
   const addTicket = async (data) => {
-    await api.post("/tickets", data, auth);
+    await api.post("/tickets", { ...data, category_id: data.category_id ? Number(data.category_id) : null }, auth);
     await load();
   };
   const act = (request) =>
@@ -193,11 +195,13 @@ export default function App() {
         {user.role !== "employee" && <Dashboard api={api} auth={auth} version={tickets} onError={(e) => setError(message(e))} />}
         {user.role === "admin" && <Users api={api} auth={auth} onError={(e) => setError(message(e))} />}
         {user.role === "admin" && <Articles api={api} auth={auth} onError={(e) => setError(message(e))} />}
+        {user.role === "admin" && <Lookups api={api} auth={auth} onError={(e) => setError(message(e))} />}
         {user.role !== "admin" && <div className="columns">
           <form className="card" onSubmit={(e) => submit(e, addTicket)}>
             <h2>Report a problem</h2>
             <label>Title<input name="title" placeholder="VPN is not connecting" minLength="3" required /></label>
             <label>Description<textarea name="description" rows="5" placeholder="What happened, and when?" minLength="10" required /></label>
+            <CategorySelect api={api} auth={auth} />
             <button>Create ticket</button>
           </form>
           <section>
@@ -214,7 +218,7 @@ export default function App() {
                   <p>{t.description}</p>
                   <span className="badge">{t.status}</span>
                   <time>{new Date(t.created_at).toLocaleDateString()}</time>
-                  <p className="meta">{t.priority} priority · {t.assignee_name ? `Assigned to ${t.assignee_name}` : "Not assigned"}</p>
+                  <p className="meta">{t.category ? `${t.category} · ` : ""}{t.priority} priority · {t.assignee_name ? `Assigned to ${t.assignee_name}` : "Not assigned"}</p>
                   {user.role === "engineer" && t.status !== "Closed" && (
                     <div className="assign">
                       <select aria-label="Assigned engineer" value={t.assignee_id ?? ""}

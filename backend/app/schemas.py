@@ -20,6 +20,10 @@ class TicketCreate(BaseModel):
     description: str = Field(min_length=10, max_length=5000)
 
 
+class TicketNew(TicketCreate):
+    category_id: int | None = None
+
+
 class CommentCreate(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
 
@@ -41,6 +45,7 @@ class TicketOut(TicketCreate):
     created_at: datetime
     comments: list[CommentOut] = []
     priority: str
+    category: str | None
     assignee_id: int | None
     assignee_name: str | None
 

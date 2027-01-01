@@ -29,7 +29,12 @@ class Ticket(Base):
     status: Mapped[str] = mapped_column(String(20), default="New", index=True)
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     assignment: Mapped["TicketAssignment | None"] = relationship()
+    category_link: Mapped["TicketCategory | None"] = relationship()
     comments: Mapped[list["Comment"]] = relationship(order_by="Comment.id")
+
+    @property
+    def category(self):
+        return self.category_link.category.name if self.category_link else None
 
     @property
     def priority(self):
@@ -166,3 +171,40 @@ class PasswordReset(Base):
     expires_at: Mapped[datetime]
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class Department(Base):
+    __tablename__ = "departments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class SupportTeam(Base):
+    __tablename__ = "support_teams"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class Category(Base):
+    __tablename__ = "categories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(60), unique=True)
+    is_active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+class TicketCategory(Base):
+    __tablename__ = "ticket_categories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id"), unique=True)
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), index=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+    category: Mapped[Category] = relationship()
