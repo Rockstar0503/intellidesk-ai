@@ -150,3 +150,15 @@ def test_requester_is_notified():
     assert client.get("/notifications", headers=engineer).json() == []
     client.post("/notifications/read", headers=employee)
     assert client.get("/notifications", headers=employee).json()[0]["is_read"]
+
+
+def test_upload_checks_type_and_owner():
+    owner, other = login(), login()
+    body = {"title": "Screen", "description": "Screen shows an error"}
+    ticket_id = client.post("/tickets", json=body, headers=owner).json()["id"]
+    url = f"/tickets/{ticket_id}/attachments"
+    bad = {"file": ("a.png", b"not really a picture", "image/png")}
+    good = {"file": ("a.png", b"\x89PNG data", "image/png")}
+    assert client.post(url, files=bad, headers=owner).status_code == 415
+    assert client.post(url, files=good, headers=owner).status_code == 201
+    assert client.get(url, headers=other).status_code == 404

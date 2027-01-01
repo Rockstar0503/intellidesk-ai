@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import Attachments from "./Attachments";
 import Notifications from "./Notifications";
 import TicketExtra from "./TicketExtra";
 import Dashboard from "./Dashboard";
@@ -216,6 +217,7 @@ export default function App() {
                       </select>
                     </div>
                   )}
+                  <Attachments ticket={t} api={api} auth={auth} canDownload={user.role === "engineer"} onError={(e) => setError(message(e))} />
                   <TicketExtra key={t.status} ticket={t} api={api} auth={auth} isEngineer={user.role === "engineer"} onError={(e) => setError(message(e))} />
                   <ol className="track">
                     {steps.map((s, i) => (
