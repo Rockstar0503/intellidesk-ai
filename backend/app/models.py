@@ -10,6 +10,9 @@ def now():
     return datetime.now(timezone.utc)
 
 
+STAFF = ("engineer", "team_lead")
+
+
 class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -19,6 +22,21 @@ class User(Base):
     role: Mapped[str] = mapped_column(String(20), default="employee")
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
+
+
+    profile: Mapped["UserProfile | None"] = relationship()
+
+    @property
+    def is_staff(self):
+        return self.role in STAFF
+
+    @property
+    def department_id(self):
+        return self.profile.department_id if self.profile else None
+
+    @property
+    def team_id(self):
+        return self.profile.team_id if self.profile else None
 
 
 class Ticket(Base):
@@ -208,3 +226,13 @@ class TicketCategory(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
     updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)
     category: Mapped[Category] = relationship()
+
+
+class UserProfile(Base):
+    __tablename__ = "user_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True)
+    department_id: Mapped[int | None] = mapped_column(ForeignKey("departments.id"))
+    team_id: Mapped[int | None] = mapped_column(ForeignKey("support_teams.id"))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+    updated_at: Mapped[datetime] = mapped_column(default=now, onupdate=now)

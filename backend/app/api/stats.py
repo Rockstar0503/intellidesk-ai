@@ -13,7 +13,7 @@ router = APIRouter(prefix="/stats", tags=["dashboard"])
 
 @router.get("")
 def stats(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    if user.role not in ("engineer", "admin"):
+    if user.role not in ("engineer", "team_lead", "admin"):
         raise HTTPException(403, "Only staff can see the dashboard")
     tickets = db.scalars(select(Ticket)).all()
     open_tickets = [t for t in tickets if t.status not in ("Resolved", "Closed")]

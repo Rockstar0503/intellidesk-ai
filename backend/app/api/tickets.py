@@ -65,7 +65,11 @@ def change_status(ticket_id: int, data: StatusUpdate,
                   user: User = Depends(current_user), db: Session = Depends(get_db)):
     ticket = visible_ticket(ticket_id, user, db)
     move = (ticket.status, data.status)
-    allowed = (user.role == "engineer" and move in STAFF_MOVES) or (
+    assignee = ticket.assignment.engineer if ticket.assignment else None
+    leads_team = (user.role == "team_lead" and user.team_id is not None
+                  and assignee is not None and assignee.team_id == user.team_id)
+    allowed = (user.is_staff and move in STAFF_MOVES) or (
+        leads_team and move == ("Resolved", "Closed")) or (
         ticket.created_by == user.id and move in OWNER_MOVES)
     if not allowed:
         raise HTTPException(403, "You cannot make this status change")
@@ -92,7 +96,7 @@ def add_comment(ticket_id: int, data: CommentCreate,
 
 @router.post("/{ticket_id}/suggestion", response_model=SuggestionOut)
 def suggest(ticket_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    if user.role != "engineer":
+    if not user.is_staff:
         raise HTTPException(403, "Only engineers can see AI suggestions")
     ticket = visible_ticket(ticket_id, user, db)
     saved = db.scalar(select(Suggestion).where(Suggestion.ticket_id == ticket.id))
@@ -115,14 +119,14 @@ def suggest(ticket_id: int, user: User = Depends(current_user), db: Session = De
 
 
 def require_engineer(user: User):
-    if user.role != "engineer":
+    if not user.is_staff:
         raise HTTPException(403, "Only engineers can do this")
 
 
 @router.get("/engineers", response_model=list[EngineerOut])
 def engineers(user: User = Depends(current_user), db: Session = Depends(get_db)):
     require_engineer(user)
-    return db.scalars(select(User).where(User.role == "engineer").order_by(User.name)).all()
+    return db.scalars(select(User).where(User.role.in_(("engineer", "team_lead"))).order_by(User.name)).all()
 
 
 @router.patch("/{ticket_id}/assignment", response_model=TicketOut)
@@ -134,7 +138,7 @@ def assign(ticket_id: int, data: AssignmentUpdate,
         raise HTTPException(409, "This ticket is closed")
     if data.engineer_id is not None:
         chosen = db.get(User, data.engineer_id)
-        if not chosen or chosen.role != "engineer":
+        if not chosen or not chosen.is_staff:
             raise HTTPException(422, "Choose an engineer")
     if not ticket.assignment:
         ticket.assignment = TicketAssignment()

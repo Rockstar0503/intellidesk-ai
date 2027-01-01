@@ -32,13 +32,14 @@ export default function App() {
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const auth = { headers: { Authorization: `Bearer ${user?.token}` } };
+  const isStaff = ["engineer", "team_lead"].includes(user?.role);
 
   const load = () =>
     api.get("/tickets", auth).then((r) => setTickets(r.data)).catch((e) => setError(message(e)));
 
   useEffect(() => {
     if (user) load();
-    if (user?.role === "engineer")
+    if (isStaff)
       api.get("/tickets/engineers", auth).then((r) => setEngineers(r.data)).catch((e) => setError(message(e)));
   }, [user]);
 
@@ -68,8 +69,8 @@ export default function App() {
   const assign = (t, change) =>
     act(api.patch(`/tickets/${t.id}/assignment`, { engineer_id: t.assignee_id, priority: t.priority, ...change }, auth));
   const nextSteps = (status) =>
-    (user.role === "engineer"
-      ? { New: [["Start work", "In Progress"]], "In Progress": [["Ask user", "Waiting for User"], ["Mark resolved", "Resolved"]], "Waiting for User": [["Resume work", "In Progress"]] }
+    (isStaff
+      ? { New: [["Start work", "In Progress"]], "In Progress": [["Ask user", "Waiting for User"], ["Mark resolved", "Resolved"]], "Waiting for User": [["Resume work", "In Progress"]], ...(user.role === "team_lead" && { Resolved: [["Close ticket", "Closed"]] }) }
       : { Resolved: [["Close ticket", "Closed"], ["Still broken", "In Progress"]] })[status] || [];
   async function suggest(id) {
     setBusy(id);
@@ -184,7 +185,7 @@ export default function App() {
         <div className="hero">
           <Notifications api={api} auth={auth} onNew={load} />
           <h1>Hello, {user.name} 👋</h1>
-          <p>{user.role === "engineer" ? "Here is the support queue." : "Tell us what is wrong and follow the fix here."}</p>
+          <p>{isStaff ? "Here is the support queue." : "Tell us what is wrong and follow the fix here."}</p>
         </div>
         <div className="stats">
           {steps.map((s) => (
@@ -219,7 +220,7 @@ export default function App() {
                   <span className="badge">{t.status}</span>
                   <time>{new Date(t.created_at).toLocaleDateString()}</time>
                   <p className="meta">{t.category ? `${t.category} · ` : ""}{t.priority} priority · {t.assignee_name ? `Assigned to ${t.assignee_name}` : "Not assigned"}</p>
-                  {user.role === "engineer" && t.status !== "Closed" && (
+                  {isStaff && t.status !== "Closed" && (
                     <div className="assign">
                       <select aria-label="Assigned engineer" value={t.assignee_id ?? ""}
                         onChange={(e) => assign(t, { engineer_id: e.target.value ? Number(e.target.value) : null })}>
@@ -231,8 +232,8 @@ export default function App() {
                       </select>
                     </div>
                   )}
-                  <Attachments ticket={t} api={api} auth={auth} canDownload={user.role === "engineer"} onError={(e) => setError(message(e))} />
-                  <TicketExtra key={t.status} ticket={t} api={api} auth={auth} isEngineer={user.role === "engineer"} onError={(e) => setError(message(e))} />
+                  <Attachments ticket={t} api={api} auth={auth} canDownload={isStaff} onError={(e) => setError(message(e))} />
+                  <TicketExtra key={t.status} ticket={t} api={api} auth={auth} isEngineer={isStaff} onError={(e) => setError(message(e))} />
                   <ol className="track">
                     {steps.map((s, i) => (
                       <li key={s} className={i <= steps.indexOf(t.status) ? "done" : ""}>{s}</li>
@@ -242,7 +243,7 @@ export default function App() {
                     {nextSteps(t.status).map(([label, status]) => (
                       <button key={status} onClick={() => act(api.patch(`/tickets/${t.id}/status`, { status }, auth))}>{label}</button>
                     ))}
-                    {user.role === "engineer" && !ideas[t.id] && (
+                    {isStaff && !ideas[t.id] && (
                       <button disabled={busy === t.id} onClick={() => suggest(t.id)}>
                         {busy === t.id ? "Thinking..." : "Get AI suggestion"}
                       </button>

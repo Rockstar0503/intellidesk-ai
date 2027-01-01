@@ -203,3 +203,23 @@ def test_admin_manages_categories():
     category = client.post("/lookups/categories", json=item, headers=admin).json()
     body = {"title": "Wifi", "description": "Wifi keeps dropping", "category_id": category["id"]}
     assert client.post("/tickets", json=body, headers=employee).json()["category"] == "Network"
+
+
+def test_team_lead_and_membership():
+    from sqlalchemy import select
+
+    from app.core.database import SessionLocal
+    from app.models import User
+
+    admin = login()
+    with SessionLocal() as db:
+        db.scalars(select(User).order_by(User.id.desc())).first().role = "admin"
+        db.commit()
+    person = login()
+    team = client.post("/lookups/teams", json={"name": "Desk"}, headers=admin).json()
+    me = max(client.get("/users", headers=admin).json(), key=lambda u: u["id"])
+    url = f"/users/{me['id']}"
+    assert client.patch(f"{url}/role", json={"role": "team_lead"}, headers=admin).status_code == 200
+    reply = client.patch(f"{url}/membership", json={"team_id": team["id"]}, headers=admin)
+    assert reply.json()["team_id"] == team["id"]
+    assert client.get("/tickets/engineers", headers=person).status_code == 200
