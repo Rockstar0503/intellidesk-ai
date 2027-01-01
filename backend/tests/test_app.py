@@ -162,3 +162,27 @@ def test_upload_checks_type_and_owner():
     assert client.post(url, files=bad, headers=owner).status_code == 415
     assert client.post(url, files=good, headers=owner).status_code == 201
     assert client.get(url, headers=other).status_code == 404
+
+
+def test_reset_password_and_logout(caplog):
+    import logging
+
+    email = f"{uuid.uuid4().hex}@example.com"
+    user = {"name": "Meena", "email": email, "password": "secret123"}
+    client.post("/auth/register", json=user)
+    token = client.post("/auth/login", json=user).json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.post("/auth/logout", headers=headers).status_code == 204
+    assert client.get("/tickets", headers=headers).status_code == 401
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        client.post("/auth/forgot", json={"email": email})
+    code = caplog.messages[-1].split()[-1]
+    new = {"code": code, "password": "newpass123"}
+    assert client.post("/auth/reset", json=new).status_code == 200
+    assert client.post("/auth/reset", json=new).status_code == 400
+    assert client.post("/auth/login", json={**user, "password": "newpass123"}).status_code == 200
+
+
+def test_unknown_email_cannot_reset():
+    reply = client.post("/auth/forgot", json={"email": "nobody@example.com"})
+    assert reply.status_code == 404

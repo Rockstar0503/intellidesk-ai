@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import Users from "./Users";
+import ResetPassword from "./ResetPassword";
 import Attachments from "./Attachments";
 import Notifications from "./Notifications";
 import TicketExtra from "./TicketExtra";
@@ -17,6 +18,8 @@ const message = (e) =>
 export default function App() {
   const [user, setUser] = useState(null);
   const [isNew, setIsNew] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [notice, setNotice] = useState("");
   const [role, setRole] = useState("employee");
   const [showPassword, setShowPassword] = useState(false);
   const [tickets, setTickets] = useState([]);
@@ -39,6 +42,7 @@ export default function App() {
 
   async function submit(event, action) {
     event.preventDefault();
+    setNotice("");
     const form = event.target;
     setError("");
     try {
@@ -78,6 +82,7 @@ export default function App() {
     setBusy(null);
   }
   const logout = () => {
+    api.post("/auth/logout", null, auth).catch(() => {});
     setIdeas({});
     setUser(null);
     setTickets([]);
@@ -102,8 +107,10 @@ export default function App() {
             <li>✨ AI suggestions for engineers</li>
           </ul>
         </section>
+        {forgot ? <ResetPassword api={api} message={message} onBack={() => setForgot(false)} onDone={(text) => { setForgot(false); setNotice(text); }} /> :
         <form className="card" onSubmit={(e) => submit(e, signIn)}>
           <h2>{isNew ? "Create your account" : "Welcome back"}</h2>
+          {notice && <div className="toast ok" role="status"><i>✓</i><span>{notice}</span></div>}
           {alert}
           {isNew && <label>Name<input name="name" minLength="2" required /></label>}
           {isNew && (
@@ -132,10 +139,13 @@ export default function App() {
             </span>
           </label>
           <button>{isNew ? "Create account" : "Log in"}</button>
+          <div className="links">
           <button type="button" className="link" onClick={() => { setIsNew(!isNew); setError(""); }}>
             {isNew ? "I already have an account" : "I am new here"}
           </button>
-        </form>
+          {!isNew && <button type="button" className="link" onClick={() => { setForgot(true); setError(""); }}>Forgot password?</button>}
+          </div>
+        </form>}
       </div>
     );
   }
