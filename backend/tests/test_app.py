@@ -223,3 +223,20 @@ def test_team_lead_and_membership():
     reply = client.patch(f"{url}/membership", json={"team_id": team["id"]}, headers=admin)
     assert reply.json()["team_id"] == team["id"]
     assert client.get("/tickets/engineers", headers=person).status_code == 200
+
+
+def test_search_by_meaning_and_fallback(monkeypatch):
+    from types import SimpleNamespace
+
+    from app import ai
+
+    articles = [SimpleNamespace(title="VPN", content="remote access"),
+                SimpleNamespace(title="Printer", content="paper and toner")]
+    monkeypatch.setattr(ai, "embed", lambda texts: [[1, 0], [0.9, 0.1], [0, 1]])
+    assert ai.find_article("cannot connect from home", articles)[0] == "VPN"
+
+    def broken(texts):
+        raise RuntimeError("model unavailable")
+
+    monkeypatch.setattr(ai, "embed", broken)
+    assert ai.find_article("printer has no paper", articles)[0] == "Printer"

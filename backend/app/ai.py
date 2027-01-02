@@ -1,5 +1,7 @@
 """AI suggestions: find the best help article (retrieval), then ask Groq (generation)."""
 import json
+import logging
+import math
 import os
 import re
 from pathlib import Path
@@ -23,7 +25,41 @@ def words(text: str) -> set:
     return set(re.findall(r"[a-z0-9-]{3,}", text.lower())) - SKIP
 
 
+logger = logging.getLogger("uvicorn.error")
+_model = None
+
+
+def embed(texts):
+    """Turns each text into a list of numbers that represents its meaning."""
+    global _model
+    if _model is None:
+        from fastembed import TextEmbedding  # installed by the Dockerfile
+        _model = TextEmbedding("BAAI/bge-small-en-v1.5", cache_dir=str(BASE / ".model"))
+    return [vector.tolist() for vector in _model.embed(texts)]
+
+
+def similarity(a, b) -> float:
+    """Cosine similarity: closer to 1 means closer in meaning."""
+    size = math.hypot(*a) * math.hypot(*b)
+    return sum(x * y for x, y in zip(a, b)) / size if size else 0.0
+
+
 def find_article(query: str, articles):
+    """Semantic search first; keyword search if the embedding model is unavailable."""
+    try:
+        vectors = embed([query] + [f"{x.title}\n{x.content}" for x in articles])
+        scored = [(similarity(vectors[0], v), x) for v, x in zip(vectors[1:], articles)]
+        score, best = max(scored, key=lambda pair: pair[0])
+        logger.info("Semantic search: %s (score %.2f)", best.title, score)
+        if score >= 0.5:
+            return best.title, best.content
+        return "none", "No matching article."
+    except Exception as error:
+        logger.warning("Using keyword search: %r", error)
+        return keyword_search(query, articles)
+
+
+def keyword_search(query: str, articles):
     """Keyword retrieval: pick the article sharing the most words with the ticket."""
     best, best_score = ("none", "No matching article."), 0
     for article in articles:
